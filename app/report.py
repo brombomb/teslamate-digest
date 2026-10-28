@@ -141,7 +141,8 @@ async def fetch_digest_telemetry(
             db, start_utc, end_utc, routes_config, car_id,
             getattr(config, "irs_mileage_rate", 0.67),
             commute_target_car_id=getattr(config, "commute_target_car_id", None),
-            config=config
+            config=config,
+            length_unit=units["length"]
         ),
         _get_achievements(),
         db.get_cars(),
@@ -330,18 +331,20 @@ async def build_digest_report(
     car_subtitle = car_name
 
     # One-line summary and preheader
-    miles_val = trips.get("total_miles", 0.0)
+    is_metric = bool(units.get("is_metric") or units.get("length") == "km")
+    dist_val = trips.get("total_km", 0.0) if is_metric else trips.get("total_miles", 0.0)
     spend_val = charging.get("total_spend", 0.0)
     off_peak_pct = charging.get("off_peak_score_pct", 100.0)
+    currency = units.get("currency", "$")
 
     summary_parts = [
-        f"{miles_val:,.0f} {units.get('length', 'mi')}",
-        f"${spend_val:,.2f}",
+        f"{dist_val:,.0f} {units.get('length', 'km' if is_metric else 'mi')}",
+        f"{currency}{spend_val:,.2f}",
         f"{off_peak_pct:.0f}% off-peak",
     ]
     gas_saved_val = charging.get("gas_savings", {}).get("net_savings", 0.0)
     if gas_saved_val > 0:
-        summary_parts.append(f"${gas_saved_val:,.0f} saved")
+        summary_parts.append(f"{currency}{gas_saved_val:,.0f} saved")
 
     one_line_summary = " · ".join(summary_parts)
     preheader_text = f"{report_title}: {one_line_summary}"
@@ -525,7 +528,8 @@ async def build_wrapped_report(
         if cached_wrap is not None:
             return cached_wrap
 
-    wrapped_data = await get_year_in_review_analytics(db, year, car_id, config.rates, config.excluded_locations)
+    units = await get_effective_units(db, config)
+    wrapped_data = await get_year_in_review_analytics(db, year, car_id, config.rates, config.excluded_locations, units=units)
 
     env = get_jinja_env()
     try:

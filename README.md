@@ -243,6 +243,7 @@ To enable the interactive **Trophy Room &rarr;** links in your emails and dashbo
    - Click **Send Test Email** to verify your inbox receives the digest.
 3. **Configure Electricity Rates & Integrations**:
    - In **Settings $\rightarrow$ Integrations**, select your utility tariff (Time-of-Use or Tiered/Flat rates) and your local ZIP code for automatic gas price comparisons.
+   - Set your **Unit Preferences** (Auto mirrors your TeslaMate database settings, or select Imperial, Metric, or Custom hybrid combinations like km + PSI, with custom currency symbols).
    - *(Optional)* Connect your Home Assistant instance to track solar production and grid flow.
    - *(Optional)* Verify your Grafana URL and dashboard paths (such as the Achievements Trophy Room).
 4. **Schedule & Enjoy**:

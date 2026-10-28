@@ -485,8 +485,8 @@
 {% if modules.gas_savings %}
 <div class="card" style="background-color: {{ theme.card_bg }}; border-radius: 12px; padding: 18px 24px; margin-bottom: 22px; border: 1px solid {{ theme.card_border }};">
   <div class="kpi-box" style="padding: 14px; text-align: center; border-left: 4px solid #10b981; background-color: {{ theme.card_inner_bg }}; border-radius: 8px;">
-    <div class="kpi-val" style="color: #10b981; font-size: 24px; font-weight: 800;">\${{ "{:,.2f}".format(charging.gas_savings.net_savings) }}</div>
-    <div class="kpi-lbl" style="font-size: 12px; color: {{ theme.text_muted }};">Net Gas Savings vs \${{ rates.gas_price_per_gal }}/gal Gas &bull; {{ "{:,.0f}".format(charging.gas_savings.co2_avoided_lbs) }} lbs CO₂ Avoided</div>
+    <div class="kpi-val" style="color: #10b981; font-size: 24px; font-weight: 800;">{{ units.currency if units else "$" }}{{ "{:,.2f}".format(charging.gas_savings.net_savings) }}</div>
+    <div class="kpi-lbl" style="font-size: 12px; color: {{ theme.text_muted }};">Net Gas Savings vs {% if units and units.is_metric %}{{ units.currency if units else "$" }}{{ "{:,.3f}".format(charging.gas_savings.gas_price_per_liter) }}/L Gas &bull; {{ "{:,.0f}".format(charging.gas_savings.co2_kg_prevented) }} kg{% else %}{{ units.currency if units else "$" }}{{ rates.gas_price_per_gal }}/gal Gas &bull; {{ "{:,.0f}".format(charging.gas_savings.co2_lbs_prevented) }} lbs{% endif %} CO₂ Avoided</div>
   </div>
 </div>
 {% endif %}`,
@@ -502,7 +502,7 @@
     </tr>
   </table>
   <div class="kpi-box" style="padding: 16px; text-align: center; background-color: {{ theme.card_inner_bg }}; border-radius: 10px;">
-    <div class="kpi-val" style="font-size: 26px; font-weight: 800; color: {{ theme.text_primary }};">{{ efficiency.avg_wh_per_mile }} Wh/mi</div>
+    <div class="kpi-val" style="font-size: 26px; font-weight: 800; color: {{ theme.text_primary }};">{% if units and units.is_metric %}{{ efficiency.avg_wh_per_km }} Wh/km{% else %}{{ efficiency.avg_wh_per_mile }} Wh/mi{% endif %}</div>
     <div class="kpi-lbl" style="font-size: 12px; color: {{ theme.text_muted }};">{{ efficiency.efficiency_pct }}% Rated Efficiency &bull; Grade: {{ efficiency.grade }} ({{ efficiency.net_energy_kwh }} kWh Total Used)</div>
   </div>
 </div>

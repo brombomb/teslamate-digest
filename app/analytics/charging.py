@@ -204,6 +204,10 @@ async def get_charging_analytics(
     gas_spend_equivalent = gallons_avoided * rates.gas_price_per_gal
     net_savings = max(0.0, gas_spend_equivalent - total_spend) if miles_driven > 0 else 0.0
     co2_lbs_prevented = gallons_avoided * 19.64
+    liters_avoided = gallons_avoided * 3.785411784
+    co2_kg_prevented = co2_lbs_prevented * 0.45359237
+    gas_price_per_liter = (rates.gas_price_per_gal / 3.785411784) if rates.gas_price_per_gal > 0 else 0.0
+    baseline_ice_l_per_100km = (235.214583 / rates.baseline_ice_mpg) if rates.baseline_ice_mpg > 0 else 0.0
 
     return {
         "rate_mode": rates.rate_mode,
@@ -237,8 +241,12 @@ async def get_charging_analytics(
         "hourly_kwh": [round(h, 2) for h in hourly_kwh],
         "gas_savings": {
             "gallons_avoided": round(gallons_avoided, 1),
+            "liters_avoided": round(liters_avoided, 1),
             "gas_spend_equivalent": round(gas_spend_equivalent, 2),
             "net_savings": round(net_savings, 2),
             "co2_lbs_prevented": round(co2_lbs_prevented, 1),
+            "co2_kg_prevented": round(co2_kg_prevented, 1),
+            "gas_price_per_liter": round(gas_price_per_liter, 3),
+            "baseline_ice_l_per_100km": round(baseline_ice_l_per_100km, 1),
         }
     }

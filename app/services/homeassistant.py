@@ -237,6 +237,7 @@ async def fetch_solar_summary(
         "home_charging_kwh": home_charging_kwh,
         "solar_ev_coverage_pct": 0.0,
         "clean_miles_covered": 0.0,
+        "clean_km_covered": 0.0,
         "solar_surplus_kwh": 0.0,
         "solar_savings": 0.0,
         "grid_import_kwh": 0.0,
@@ -362,6 +363,7 @@ async def fetch_solar_summary(
 
             clean_ev_kwh = min(total_solar_kwh, home_charging_kwh)
             clean_miles_covered = round(clean_ev_kwh * 3.7, 1)
+            clean_km_covered = round(clean_miles_covered * 1.60934, 1)
             solar_surplus_kwh = max(0.0, round(total_solar_kwh - home_charging_kwh, 2))
             self_consumption_pct = 100.0
             if total_solar_kwh > 0 and grid_export_kwh <= total_solar_kwh:
@@ -373,6 +375,7 @@ async def fetch_solar_summary(
                 "home_charging_kwh": round(home_charging_kwh, 2),
                 "solar_ev_coverage_pct": solar_ev_coverage_pct,
                 "clean_miles_covered": clean_miles_covered,
+                "clean_km_covered": clean_km_covered,
                 "solar_surplus_kwh": solar_surplus_kwh,
                 "solar_savings": solar_savings,
                 "grid_import_kwh": grid_import_kwh,
@@ -485,6 +488,7 @@ async def fetch_solar_summary(
 
     clean_ev_kwh = min(total_solar_kwh, home_charging_kwh)
     clean_miles_covered = round(clean_ev_kwh * 3.7, 1)
+    clean_km_covered = round(clean_miles_covered * 1.60934, 1)
     solar_surplus_kwh = max(0.0, round(total_solar_kwh - home_charging_kwh, 2))
 
     self_consumption_pct = 100.0
@@ -502,6 +506,7 @@ async def fetch_solar_summary(
         "home_charging_kwh": round(home_charging_kwh, 2),
         "solar_ev_coverage_pct": solar_ev_coverage_pct,
         "clean_miles_covered": clean_miles_covered,
+        "clean_km_covered": clean_km_covered,
         "solar_surplus_kwh": solar_surplus_kwh,
         "solar_savings": solar_savings,
         "grid_import_kwh": grid_import_kwh,

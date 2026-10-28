@@ -553,8 +553,8 @@
                                 <tr>
                                   <td align="center" valign="middle" style="vertical-align: middle; text-align: center; padding: 8px 4px;">
                                     <div style="font-size: 12px; color: {{ theme.accent_green }}; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Fuel Compare</div>
-                                    <div style="font-size: 17px; font-weight: 800; color: {{ theme.accent_green }}; margin: 2px 0; font-variant-numeric: tabular-nums;">+${{ "{:,.2f}".format((charging.gas_savings.net_savings if charging.gas_savings and charging.gas_savings.net_savings is defined else 0.0)|float) }}</div>
-                                    <div style="font-size: 12px; color: {{ theme.text_muted }};">vs. ${{ "{:,.2f}".format((charging.gas_savings.gas_spend_equivalent if charging.gas_savings and charging.gas_savings.gas_spend_equivalent is defined else 0.0)|float) }} gas</div>
+                                    <div style="font-size: 17px; font-weight: 800; color: {{ theme.accent_green }}; margin: 2px 0; font-variant-numeric: tabular-nums;">+{{ units.currency if units else "$" }}{{ "{:,.2f}".format((charging.gas_savings.net_savings if charging.gas_savings and charging.gas_savings.net_savings is defined else 0.0)|float) }}</div>
+                                    <div style="font-size: 12px; color: {{ theme.text_muted }};">vs. {{ units.currency if units else "$" }}{{ "{:,.2f}".format((charging.gas_savings.gas_spend_equivalent if charging.gas_savings and charging.gas_savings.gas_spend_equivalent is defined else 0.0)|float) }} gas</div>
                                   </td>
                                 </tr>
                               </table>
@@ -565,7 +565,7 @@
                                 <tr>
                                   <td align="center" valign="middle" style="vertical-align: middle; text-align: center; padding: 8px 4px;">
                                     <div style="font-size: 12px; color: {{ theme.text_secondary }}; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Supercharger</div>
-                                    <div style="font-size: 17px; font-weight: 800; color: {{ theme.text_primary }}; margin: 2px 0; font-variant-numeric: tabular-nums;">${{ "{:,.2f}".format((charging.supercharger_spend or 0.0)|float) }}</div>
+                                    <div style="font-size: 17px; font-weight: 800; color: {{ theme.text_primary }}; margin: 2px 0; font-variant-numeric: tabular-nums;">{{ units.currency if units else "$" }}{{ "{:,.2f}".format((charging.supercharger_spend or 0.0)|float) }}</div>
                                     <div style="font-size: 12px; color: {{ theme.text_muted }};">{{ "{:,.1f}".format((charging.supercharger_kwh or 0.0)|float) }} kWh</div>
                                   </td>
                                 </tr>
@@ -578,13 +578,13 @@
                   </table>
                   {% if (charging.shoulder_spend is defined and charging.shoulder_spend > 0) or (charging.on_peak_spend is defined and charging.on_peak_spend > 0) %}
                   <div style="font-size: 12px; color: {{ theme.text_muted }}; margin: -4px 0 10px 0; text-align: right;">
-                    <span style="color: {{ theme.accent_green }}; font-weight: 600;">Off-Peak: ${{ "{:,.2f}".format((charging.off_peak_spend if charging.off_peak_spend is defined else 0.0)|float) }}</span> &bull;
-                    <span style="color: {{ theme.accent_blue }}; font-weight: 600;">Shoulder: ${{ "{:,.2f}".format((charging.shoulder_spend if charging.shoulder_spend is defined else 0.0)|float) }}</span> &bull;
-                    <span style="color: {% if charging.on_peak_spend is defined and charging.on_peak_spend > 0 %}#f59e0b{% else %}{{ theme.text_muted }}{% endif %}; font-weight: 600;">On-Peak: ${{ "{:,.2f}".format((charging.on_peak_spend if charging.on_peak_spend is defined else 0.0)|float) }}</span>
+                    <span style="color: {{ theme.accent_green }}; font-weight: 600;">Off-Peak: {{ units.currency if units else "$" }}{{ "{:,.2f}".format((charging.off_peak_spend if charging.off_peak_spend is defined else 0.0)|float) }}</span> &bull;
+                    <span style="color: {{ theme.accent_blue }}; font-weight: 600;">Shoulder: {{ units.currency if units else "$" }}{{ "{:,.2f}".format((charging.shoulder_spend if charging.shoulder_spend is defined else 0.0)|float) }}</span> &bull;
+                    <span style="color: {% if charging.on_peak_spend is defined and charging.on_peak_spend > 0 %}#f59e0b{% else %}{{ theme.text_muted }}{% endif %}; font-weight: 600;">On-Peak: {{ units.currency if units else "$" }}{{ "{:,.2f}".format((charging.on_peak_spend if charging.on_peak_spend is defined else 0.0)|float) }}</span>
                   </div>
                   {% elif rates.rate_mode == 'tiered' %}
                   <div style="font-size: 12px; color: {{ theme.text_muted }}; margin-bottom: 8px; text-align: center;">
-                    Tier 1: ${{ "{:,.2f}".format((charging.tier1_spend if charging.tier1_spend is defined else 0.0)|float) }} ({{ charging.tier1_kwh if charging.tier1_kwh is defined else 0 }} kWh) &bull; Tier 2: ${{ "{:,.2f}".format((charging.tier2_spend if charging.tier2_spend is defined else 0.0)|float) }} ({{ charging.tier2_kwh if charging.tier2_kwh is defined else 0 }} kWh)
+                    Tier 1: {{ units.currency if units else "$" }}{{ "{:,.2f}".format((charging.tier1_spend if charging.tier1_spend is defined else 0.0)|float) }} ({{ charging.tier1_kwh if charging.tier1_kwh is defined else 0 }} kWh) &bull; Tier 2: {{ units.currency if units else "$" }}{{ "{:,.2f}".format((charging.tier2_spend if charging.tier2_spend is defined else 0.0)|float) }} ({{ charging.tier2_kwh if charging.tier2_kwh is defined else 0 }} kWh)
                   </div>
                   {% endif %}
 
@@ -595,12 +595,20 @@
                         <td style="vertical-align: middle;">
                           <div style="font-size: 13px; font-weight: 700; color: {{ theme.text_primary }};">Gasoline Alternative Comparison</div>
                           <div style="font-size: 12px; color: {{ theme.text_muted }}; margin-top: 3px;">
-                            Equivalent ICE Fuel Cost: <strong>${{ "{:,.2f}".format(charging.gas_savings.gas_spend_equivalent) }}</strong>
-                            <span style="font-size: 12px;">(@ ${{ rates.gas_price_per_gal }}/gal, {{ rates.baseline_ice_mpg }} MPG)</span>
+                            Equivalent ICE Fuel Cost: <strong>{{ units.currency if units else "$" }}{{ "{:,.2f}".format((charging.gas_savings.gas_spend_equivalent if charging.gas_savings and charging.gas_savings.gas_spend_equivalent is defined else 0.0)|float) }}</strong>
+                            {% if units and units.is_metric %}
+                            {% set gas_l = (charging.gas_savings.gas_price_per_liter if charging.gas_savings and charging.gas_savings.gas_price_per_liter is defined else ((rates.gas_price_per_gal / 3.78541) if rates and rates.gas_price_per_gal is defined else 0.0))|float %}
+                            {% set ice_l = (charging.gas_savings.baseline_ice_l_per_100km if charging.gas_savings and charging.gas_savings.baseline_ice_l_per_100km is defined else ((235.215 / rates.baseline_ice_mpg) if rates and rates.baseline_ice_mpg is defined and rates.baseline_ice_mpg > 0 else 0.0))|float %}
+                            <span style="font-size: 12px;">(@ {{ units.currency if units else "$" }}{{ "{:,.3f}".format(gas_l) }}/L, {{ "{:,.1f}".format(ice_l) }} L/100km)</span>
+                            {% else %}
+                            {% set gas_g = (rates.gas_price_per_gal if rates and rates.gas_price_per_gal is defined else 0.0)|float %}
+                            {% set ice_mpg = (rates.baseline_ice_mpg if rates and rates.baseline_ice_mpg is defined else 0.0)|float %}
+                            <span style="font-size: 12px;">(@ {{ units.currency if units else "$" }}{{ "{:,.3f}".format(gas_g) if (gas_g % 0.01 != 0) else "{:,.2f}".format(gas_g) }}/gal, {{ "{:,.1f}".format(ice_mpg) if (ice_mpg % 1 != 0) else "{:,.0f}".format(ice_mpg) }} MPG)</span>
+                            {% endif %}
                           </div>
                         </td>
                         <td align="right" style="vertical-align: middle;">
-                          <span style="font-size: 20px; font-weight: 800; color: {{ theme.accent_green }}; font-variant-numeric: tabular-nums;">+${{ "{:,.2f}".format(charging.gas_savings.net_savings) }}</span>
+                          <span style="font-size: 20px; font-weight: 800; color: {{ theme.accent_green }}; font-variant-numeric: tabular-nums;">+{{ units.currency if units else "$" }}{{ "{:,.2f}".format(charging.gas_savings.net_savings) }}</span>
                         </td>
                       </tr>
                     </table>
@@ -661,7 +669,7 @@
                                   <td align="center" valign="middle" style="vertical-align: middle; text-align: center; padding: 8px 4px;">
                                     <div style="font-size: 12px; color: #f59e0b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Solar</div>
                                     <div style="font-size: 17px; font-weight: 800; color: {{ theme.text_primary }}; margin: 2px 0; font-variant-numeric: tabular-nums;">{{ "{:,.1f}".format(solar.total_solar_kwh) }} <span style="font-size: 11px; font-weight: 600;">kWh</span></div>
-                                    <div style="font-size: 12px; color: {{ theme.text_muted }};">${{ "{:,.2f}".format(solar.solar_savings) }} value</div>
+                                    <div style="font-size: 12px; color: {{ theme.text_muted }};">{{ units.currency if units else "$" }}{{ "{:,.2f}".format(solar.solar_savings) }} value</div>
                                   </td>
                                 </tr>
                               </table>
@@ -672,7 +680,7 @@
                                   <td align="center" valign="middle" style="vertical-align: middle; text-align: center; padding: 8px 4px;">
                                     <div style="font-size: 12px; color: {{ theme.accent_green }}; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">EV Offset</div>
                                     <div style="font-size: 17px; font-weight: 800; color: {{ theme.accent_green }}; margin: 2px 0; font-variant-numeric: tabular-nums;">{{ "{:,.0f}".format(solar.solar_ev_coverage_pct) }}%</div>
-                                    <div style="font-size: 12px; color: {{ theme.text_muted }};">{{ solar.clean_miles_covered }} clean mi</div>
+                                    <div style="font-size: 12px; color: {{ theme.text_muted }};">{% if units and units.is_metric %}{{ solar.clean_km_covered or "{:,.1f}".format(solar.clean_miles_covered * 1.60934) }} clean km{% else %}{{ solar.clean_miles_covered }} clean mi{% endif %}</div>
                                   </td>
                                 </tr>
                               </table>
@@ -1131,13 +1139,15 @@
                       <tr>
                         <td width="48%" style="padding-right: 4px;">
                           <div class="tpms-box" style="background-color: {{ theme.card_inner_bg }}; border: 1px solid {{ theme.card_inner_border }}; border-radius: {% if theme.id == 'cybertruck' %}0px{% else %}8px{% endif %}; padding: 10px 10px; font-size: 12px; text-align: center; color: {{ theme.text_primary }}; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
-                            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: {{ car_h.tpms.fl_info.color }}; box-shadow: 0 0 6px {{ car_h.tpms.fl_info.color }}; margin-right: 6px; vertical-align: middle;"></span>
+                            {% set fl_col = car_h.tpms.fl_info.color if (car_h.tpms.fl_info and car_h.tpms.fl_info.color is defined) else '#10b981' %}
+                            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: {{ fl_col }}; box-shadow: 0 0 6px {{ fl_col }}; margin-right: 6px; vertical-align: middle;"></span>
                             Front Left: <strong style="color: {{ theme.text_primary }}; font-size: 13px;">{{ car_h.tpms.front_left }} {{ car_h.tpms.unit }}</strong>
                           </div>
                         </td>
                         <td width="48%" style="padding-left: 4px;">
                           <div class="tpms-box" style="background-color: {{ theme.card_inner_bg }}; border: 1px solid {{ theme.card_inner_border }}; border-radius: {% if theme.id == 'cybertruck' %}0px{% else %}8px{% endif %}; padding: 10px 10px; font-size: 12px; text-align: center; color: {{ theme.text_primary }}; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
-                            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: {{ car_h.tpms.fr_info.color }}; box-shadow: 0 0 6px {{ car_h.tpms.fr_info.color }}; margin-right: 6px; vertical-align: middle;"></span>
+                            {% set fr_col = car_h.tpms.fr_info.color if (car_h.tpms.fr_info and car_h.tpms.fr_info.color is defined) else '#10b981' %}
+                            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: {{ fr_col }}; box-shadow: 0 0 6px {{ fr_col }}; margin-right: 6px; vertical-align: middle;"></span>
                             Front Right: <strong style="color: {{ theme.text_primary }}; font-size: 13px;">{{ car_h.tpms.front_right }} {{ car_h.tpms.unit }}</strong>
                           </div>
                         </td>
@@ -1146,22 +1156,30 @@
                       <tr>
                         <td width="48%" style="padding-right: 4px;">
                           <div class="tpms-box" style="background-color: {{ theme.card_inner_bg }}; border: 1px solid {{ theme.card_inner_border }}; border-radius: {% if theme.id == 'cybertruck' %}0px{% else %}8px{% endif %}; padding: 10px 10px; font-size: 12px; text-align: center; color: {{ theme.text_primary }}; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
-                            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: {{ car_h.tpms.rl_info.color }}; box-shadow: 0 0 6px {{ car_h.tpms.rl_info.color }}; margin-right: 6px; vertical-align: middle;"></span>
+                            {% set rl_col = car_h.tpms.rl_info.color if (car_h.tpms.rl_info and car_h.tpms.rl_info.color is defined) else '#10b981' %}
+                            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: {{ rl_col }}; box-shadow: 0 0 6px {{ rl_col }}; margin-right: 6px; vertical-align: middle;"></span>
                             Rear Left: <strong style="color: {{ theme.text_primary }}; font-size: 13px;">{{ car_h.tpms.rear_left }} {{ car_h.tpms.unit }}</strong>
                           </div>
                         </td>
                         <td width="48%" style="padding-left: 4px;">
                           <div class="tpms-box" style="background-color: {{ theme.card_inner_bg }}; border: 1px solid {{ theme.card_inner_border }}; border-radius: {% if theme.id == 'cybertruck' %}0px{% else %}8px{% endif %}; padding: 10px 10px; font-size: 12px; text-align: center; color: {{ theme.text_primary }}; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
-                            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: {{ car_h.tpms.rr_info.color }}; box-shadow: 0 0 6px {{ car_h.tpms.rr_info.color }}; margin-right: 6px; vertical-align: middle;"></span>
+                            {% set rr_col = car_h.tpms.rr_info.color if (car_h.tpms.rr_info and car_h.tpms.rr_info.color is defined) else '#10b981' %}
+                            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: {{ rr_col }}; box-shadow: 0 0 6px {{ rr_col }}; margin-right: 6px; vertical-align: middle;"></span>
                             Rear Right: <strong style="color: {{ theme.text_primary }}; font-size: 13px;">{{ car_h.tpms.rear_right }} {{ car_h.tpms.unit }}</strong>
                           </div>
                         </td>
                       </tr>
                     </table>
                     <div style="font-size: 11px; color: {{ theme.text_muted }}; margin-bottom: 12px;">
-                      <span style="color: #10b981;">● Optimal (40–44)</span> &bull; 
-                      <span style="color: #f59e0b;">● Watch (38–40 or 44–46.5)</span> &bull; 
-                      <span style="color: #ef4444;">● Alert (&lt;38 or &gt;46.5)</span>
+                      {% if car_h.tpms.unit == 'bar' %}
+                      <span style="color: #10b981;">● Optimal (2.8–3.0 bar)</span> &bull; 
+                      <span style="color: #f59e0b;">● Watch (2.6–2.8 or 3.0–3.2 bar)</span> &bull; 
+                      <span style="color: #ef4444;">● Alert (&lt;2.6 or &gt;3.2 bar)</span>
+                      {% else %}
+                      <span style="color: #10b981;">● Optimal (40–44 PSI)</span> &bull; 
+                      <span style="color: #f59e0b;">● Watch (38–40 or 44–46.5 PSI)</span> &bull; 
+                      <span style="color: #ef4444;">● Alert (&lt;38 or &gt;46.5 PSI)</span>
+                      {% endif %}
                     </div>
                     {% else %}
                     <div style="font-size: 12px; color: {{ theme.text_muted }}; margin-bottom: 12px; text-align: center; padding: 10px 0; background-color: {{ theme.card_inner_bg }}; border-radius: {% if theme.id == 'cybertruck' %}0px{% else %}8px{% endif %}; border: 1px solid {{ theme.card_inner_border }};">
@@ -1172,23 +1190,23 @@
                     <!-- TIRE ROTATION PROGRESS (NON-INVERTED: USED ACCUMULATES TOWARDS INTERVAL) -->
                     <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 4px; font-size: 12px; color: {{ theme.text_muted }};">
                       <tr>
-                        <td align="left" style="font-weight: 600;">Tire Rotation Progress ({{ "{:,.0f}".format(car_h.tire_rotation.interval) }} {{ car_h.tire_rotation.unit }} interval)</td>
-                        <td align="right"><strong style="color: {{ theme.text_primary }};">{{ "{:,.0f}".format(car_h.tire_rotation.dist_driven_since) }} / {{ "{:,.0f}".format(car_h.tire_rotation.interval) }} {{ car_h.tire_rotation.unit }} used</strong></td>
+                        <td align="left" style="font-weight: 600;">Tire Rotation Progress ({{ "{:,.0f}".format((car_h.tire_rotation.interval or 6250)|float) }} {{ car_h.tire_rotation.unit }} interval)</td>
+                        <td align="right"><strong style="color: {{ theme.text_primary }};">{{ "{:,.0f}".format((car_h.tire_rotation.dist_driven_since or 0.0)|float) }} / {{ "{:,.0f}".format((car_h.tire_rotation.interval or 6250)|float) }} {{ car_h.tire_rotation.unit }} used</strong></td>
                       </tr>
                     </table>
                     <div style="background-color: {{ theme.card_inner_bg }}; border-radius: 999px; height: 10px; width: 100%; overflow: hidden; margin-bottom: 6px; border: 1px solid {{ theme.card_inner_border }};">
-                      <div style="background: {{ car_h.tire_rotation.gradient or car_h.tire_rotation.color }}; background-color: {{ car_h.tire_rotation.color }}; width: {{ car_h.tire_rotation.pct_progress }}%; height: 100%; border-radius: 999px;"></div>
+                      <div style="background: {{ car_h.tire_rotation.gradient or car_h.tire_rotation.color or '#10b981' }}; background-color: {{ car_h.tire_rotation.color or '#10b981' }}; width: {{ car_h.tire_rotation.pct_progress or 0 }}%; height: 100%; border-radius: 999px;"></div>
                     </div>
-                    {% if not car_h.tire_rotation.is_due and car_h.tire_rotation.last_rotation_odometer != 0 %}
+                    {% if not car_h.tire_rotation.is_due and (car_h.tire_rotation.last_rotation_odometer is defined and car_h.tire_rotation.last_rotation_odometer != 0) %}
                     <div style="font-size: 12px; color: {{ theme.text_muted }}; margin-bottom: 8px;">
-                      {{ "{:,.0f}".format(car_h.tire_rotation.dist_remaining) }} {{ car_h.tire_rotation.unit }} remaining until next {{ "{:,.0f}".format(car_h.tire_rotation.interval) }} {{ car_h.tire_rotation.unit }} rotation interval.
+                      {{ "{:,.0f}".format((car_h.tire_rotation.dist_remaining or 0.0)|float) }} {{ car_h.tire_rotation.unit }} remaining until next {{ "{:,.0f}".format((car_h.tire_rotation.interval or 6250)|float) }} {{ car_h.tire_rotation.unit }} rotation interval.
                     </div>
                     {% endif %}
                     {% if car_h.tire_rotation.is_due %}
                     <div style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: {% if theme.id == 'cybertruck' %}0px{% else %}8px{% endif %}; padding: 8px 12px; color: #f87171; font-weight: 700; font-size: 12px; margin-bottom: 8px;">
-                      ⚠️ Tire rotation recommended now! ({{ "{:,.0f}".format(car_h.tire_rotation.dist_driven_since) }} {{ car_h.tire_rotation.unit }} driven since last rotation)
+                      ⚠️ Tire rotation recommended now! ({{ "{:,.0f}".format((car_h.tire_rotation.dist_driven_since or 0.0)|float) }} {{ car_h.tire_rotation.unit }} driven since last rotation)
                     </div>
-                    {% elif car_h.tire_rotation.last_rotation_odometer == 0 %}
+                    {% elif (car_h.tire_rotation.last_rotation_odometer is not defined or car_h.tire_rotation.last_rotation_odometer == 0 or car_h.tire_rotation.is_uncalibrated) %}
                     <div style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: {% if theme.id == 'cybertruck' %}0px{% else %}8px{% endif %}; padding: 10px 14px; color: #fbbf24; font-size: 12px; margin-bottom: 8px;">
                       <table width="100%" cellpadding="0" cellspacing="0">
                         <tr>
@@ -1304,7 +1322,7 @@
                       <td width="34%" class="stack-mobile" style="padding-left: 6px; vertical-align: top;">
                         <div style="background-color: {{ theme.card_inner_bg }}; padding: 14px 10px; border-radius: {% if theme.id == 'cybertruck' %}0px{% else %}8px{% endif %}; border: 1px solid {{ theme.card_inner_border }}; border-top: 2px solid {{ theme.card_inner_border }}; box-shadow: 0 2px 6px rgba(0,0,0,0.06); text-align: center;">
                           <div style="font-size: 12px; color: {{ theme.text_muted }}; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Standby Cost</div>
-                          <div style="font-size: 18px; font-weight: 800; color: {{ theme.text_primary }}; margin: 3px 0; font-variant-numeric: tabular-nums;">${{ "{:,.2f}".format(vampire.estimated_cost) }}</div>
+                          <div style="font-size: 18px; font-weight: 800; color: {{ theme.text_primary }}; margin: 3px 0; font-variant-numeric: tabular-nums;">{{ units.currency if units else "$" }}{{ "{:,.2f}".format((vampire.estimated_cost or 0.0)|float) }}</div>
                           <div style="font-size: 12px; color: {{ theme.text_muted }};">Idle expense</div>
                         </div>
                       </td>

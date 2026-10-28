@@ -106,7 +106,7 @@
                 <!-- BIG STAT 1: MILES & EARTH -->
                 <div class="neon-card" style="background: linear-gradient(145deg, #1e1b4b 0%, #0f172a 100%); border-radius: 14px; padding: 22px; margin-bottom: 20px; border: 1px solid #4338ca; text-align: center;">
                   <div style="font-size: 12px; font-weight: 800; color: #a5b4fc; text-transform: uppercase; letter-spacing: 1.5px;">TOTAL DISTANCE CONQUERED</div>
-                  <div class="big-stat-val" style="font-size: 48px; font-weight: 900; color: #ffffff; margin: 8px 0 4px 0;">{{ "{:,.0f}".format(total_miles) }} <span style="font-size: 24px; color: #818cf8;">mi</span></div>
+                  <div class="big-stat-val" style="font-size: 48px; font-weight: 900; color: #ffffff; margin: 8px 0 4px 0;">{% if units and units.is_metric %}{{ "{:,.0f}".format(total_km or (total_miles * 1.60934)) }} <span style="font-size: 24px; color: #818cf8;">km</span>{% else %}{{ "{:,.0f}".format(total_miles) }} <span style="font-size: 24px; color: #818cf8;">mi</span>{% endif %}</div>
                   <div style="font-size: 15px; color: #c7d2fe;">
                     That's equivalent to circling Earth <strong style="color: #38bdf8;">{{ earth_circumnavigations }} times</strong>! 🌍
                   </div>
@@ -118,15 +118,15 @@
                     <td width="48%" class="stack-mobile" style="padding-right: 8px;">
                       <div class="neon-card" style="background: linear-gradient(145deg, #1e1b4b 0%, #0f172a 100%); border-radius: 14px; padding: 22px; margin-bottom: 0; border: 1px solid #4338ca;">
                         <div style="font-size: 11px; font-weight: 800; color: #a5b4fc; text-transform: uppercase;">MOUNTAIN ASCENT</div>
-                        <div style="font-size: 28px; font-weight: 900; color: #38bdf8; margin: 6px 0;">{{ "{:,.0f}".format(ascent_ft) }} ft</div>
+                        <div style="font-size: 28px; font-weight: 900; color: #38bdf8; margin: 6px 0;">{% if units and units.is_metric %}{{ "{:,.0f}".format(ascent_m or (ascent_ft / 3.28084)) }} m{% else %}{{ "{:,.0f}".format(ascent_ft) }} ft{% endif %}</div>
                         <div style="font-size: 12px; color: #94a3b8;">Climbed the Himalayas equal to <strong style="color: #f8fafc;">{{ everest_equivalents }}x Mt. Everest</strong>! 🏔️</div>
                       </div>
                     </td>
                     <td width="48%" class="stack-mobile" style="padding-left: 8px;">
                       <div class="neon-card" style="background: linear-gradient(145deg, #1e1b4b 0%, #0f172a 100%); border-radius: 14px; padding: 22px; margin-bottom: 0; border: 1px solid #4338ca;">
                         <div style="font-size: 11px; font-weight: 800; color: #a5b4fc; text-transform: uppercase;">GAS SAVINGS</div>
-                        <div style="font-size: 28px; font-weight: 900; color: #34d399; margin: 6px 0;">${{ "{:,.2f}".format(charging.gas_savings.net_savings) }}</div>
-                        <div style="font-size: 12px; color: #94a3b8;">Avoided <strong style="color: #f8fafc;">{{ charging.gas_savings.gallons_avoided }} gal</strong> of gasoline! 💰</div>
+                        <div style="font-size: 28px; font-weight: 900; color: #34d399; margin: 6px 0;">{{ units.currency if units else "$" }}{{ "{:,.2f}".format(charging.gas_savings.net_savings) }}</div>
+                        <div style="font-size: 12px; color: #94a3b8;">Avoided <strong style="color: #f8fafc;">{% if units and units.is_metric %}{{ charging.gas_savings.liters_avoided if (charging.gas_savings and charging.gas_savings.liters_avoided is defined) else "{:,.1f}".format(((charging.gas_savings.gallons_avoided if charging.gas_savings and charging.gas_savings.gallons_avoided is defined else 0.0) * 3.78541)|float) }} L{% else %}{{ (charging.gas_savings.gallons_avoided if charging.gas_savings and charging.gas_savings.gallons_avoided is defined else 0.0)|float }} gal{% endif %}</strong> of gasoline! 💰</div>
                       </div>
                     </td>
                   </tr>

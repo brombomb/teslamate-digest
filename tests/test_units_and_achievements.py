@@ -1,6 +1,6 @@
 import pytest
 from datetime import datetime, timedelta
-from app.config import AppConfig, UnitSettings
+from app.config import AppConfig, UnitSettings, RatesSettings
 from app.services.units import (
     get_effective_units,
     convert_distance,
@@ -469,5 +469,133 @@ async def test_achievements_and_charging_timezone_conversion():
     # In UTC, 2 AM UTC is hour 2
     assert res_utc["hourly_kwh"][2] == 15.0
     assert res_utc["hourly_kwh"][20] == 0.0
+
+
+@pytest.mark.anyio
+async def test_km_and_psi_units_consistency_issue_1():
+    """
+    Direct regression test for GitHub Issue #1:
+    User configures km and PSI units. Verifies that all metrics (MoM deltas,
+    worth a look diagnostics, gas alternative comparison, and top summary)
+    consistently respect km and PSI without falling back to mi, Wh/mi, or $/gal.
+    """
+    from app.analytics.insights import calculate_mom_deltas, generate_digest_insights
+    from app.analytics.charging import get_charging_analytics
+    from app.analytics.health import get_health_analytics
+    from app.report import build_digest_report
+    from app.themes import get_theme
+    from unittest.mock import AsyncMock
+
+    units_km_psi = {
+        "unit_system": "custom",
+        "length": "km",
+        "distance": "km",
+        "speed": "km/h",
+        "pressure": "psi",
+        "temp": "C",
+        "temp_display": "°C",
+        "elevation": "m",
+        "consumption": "Wh/km",
+        "currency": "$",
+        "is_imperial": False,
+        "is_metric": True,
+    }
+
+    # 1. MoM Deltas: Distance & Wh/km
+    cur_telemetry = {
+        "units": units_km_psi,
+        "trips": {"total_miles": 271.0, "total_km": 436.0},
+        "charging": {"total_spend": 9.66, "gas_savings": {"net_savings": 35.03}},
+        "efficiency": {"avg_wh_per_mile": 249, "avg_wh_per_km": 155},
+    }
+    prev_telemetry = {
+        "units": units_km_psi,
+        "trips": {"total_miles": 221.0, "total_km": 356.0},
+        "charging": {"total_spend": 9.29, "gas_savings": {"net_savings": 27.23}},
+        "efficiency": {"avg_wh_per_mile": 231, "avg_wh_per_km": 144},
+    }
+
+    deltas = calculate_mom_deltas(cur_telemetry, prev_telemetry)
+    assert "km" in deltas["miles"]["label"]
+    assert "mi" not in deltas["miles"]["label"]
+    assert "+80 km" in deltas["miles"]["label"]
+    assert "Wh/km" in deltas["efficiency"]["label"]
+    assert "Wh/mi" not in deltas["efficiency"]["label"]
+    assert "+11 Wh/km" in deltas["efficiency"]["label"]
+
+    # 2. Worth a Look: Tire rotation odometer with km
+    health_data = {
+        "cars": [{
+            "car_name": "Model Y",
+            "tpms": {
+                "fl_psi": 43.5, "fr_psi": 43.5, "rl_psi": 42.1, "rr_psi": 40.6,
+                "front_left": 43.5, "front_right": 43.5, "rear_left": 42.1, "rear_right": 40.6,
+                "unit": "psi"
+            },
+            "tpms_alerts": [],
+            "tire_rotation": {
+                "is_uncalibrated": True,
+                "current_odometer": 40385,
+                "unit": "km",
+                "interval": 10058,
+            }
+        }]
+    }
+    insights_data = generate_digest_insights(
+        {"health": health_data, "units": units_km_psi, "charging": {}, "vampire": {}, "solar": {}, "compliance": {}, "battery": {}, "achievements": {}},
+        AppConfig(),
+    )
+    uncal_item = next(it for it in insights_data["items"] if it["type"] == "maintenance")
+    assert "40,385 km" in uncal_item["title"]
+    assert "mi" not in uncal_item["title"]
+
+    # 3. Charging & Gasoline Alternative Comparison in metric
+    class MockDb:
+        async def fetch(self, q, *args):
+            return []
+        async def fetchrow(self, q, *args):
+            return None
+        async def get_cars(self):
+            return [{"id": 1, "name": "Model Y", "model": "Y"}]
+
+    rates = RatesSettings(gas_price_per_gal=4.284, baseline_ice_mpg=26.0)
+    charging_res = await get_charging_analytics(MockDb(), datetime(2026, 10, 1), datetime(2026, 10, 8), car_id=1, rates=rates, miles_driven=271.0)
+    gas_sav = charging_res["gas_savings"]
+    assert gas_sav["gas_price_per_liter"] == round(4.284 / 3.785411784, 3)
+    assert gas_sav["baseline_ice_l_per_100km"] == round(235.214583 / 26.0, 1)
+
+    # 4. Email template renders gasoline comparison in /L and L/100km when is_metric is True
+    env = get_jinja_env()
+    tmpl = env.get_template("digest.html")
+    rendered = tmpl.render(
+        report_title="Weekly Report",
+        date_subtitle="Oct 18–24, 2026",
+        car_subtitle="Model Y",
+        units=units_km_psi,
+        trips={"total_km": 436.0, "total_miles": 271.0, "drives_count": 65, "total_duration_hours": 11.5, "avg_trip_km": 6.7, "avg_trip_miles": 4.2, "top_speed_kmh": 130.0, "top_speed_mph": 80.8, "elevation": {"ascent_m": 2311, "ascent_ft": 7582, "regen_kwh_recaptured": 10.4}},
+        charging=charging_res,
+        superchargers={"sessions_count": 0, "total_energy_kwh": 0.0, "total_cost": 0.0, "visits": []},
+        vampire={},
+        efficiency={"avg_wh_per_km": 155, "avg_wh_per_mile": 249, "efficiency_pct": 89.3, "grade": "Good", "net_energy_kwh": 67.4},
+        health=health_data,
+        achievements={"earned_this_period": []},
+        insights=insights_data,
+        rates=rates,
+        modules=AppConfig().modules,
+        theme=get_theme("dark_modern"),
+        solar={"has_data": False},
+        compliance={},
+        work_mileage={"has_routes": False},
+    )
+
+    assert "/L" in rendered
+    assert "L/100km" in rendered
+    assert "/gal" not in rendered
+    assert "26.0 MPG" not in rendered
+    # In addition, check that tire pressure units are in PSI
+    assert "43.5 psi" in rendered
+    assert "42.1 psi" in rendered
+    assert "40.6 psi" in rendered
+    assert "40–44 PSI" in rendered
 
 

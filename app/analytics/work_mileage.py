@@ -13,7 +13,8 @@ async def get_work_mileage_analytics(
     car_id: Optional[int] = None,
     irs_rate: float = 0.67,
     commute_target_car_id: Optional[int] = None,
-    config: Optional[AppConfig] = None
+    config: Optional[AppConfig] = None,
+    length_unit: str = "mi"
 ) -> Dict[str, Any]:
     """
     Computes business / work mileage between pairs of configured points
@@ -144,7 +145,9 @@ async def get_work_mileage_analytics(
                 matching_trips += 1
                 matching_miles += float(d["distance_mi"] or 0)
 
-        deduction = matching_miles * irs_rate
+        matching_km = round(matching_miles / 0.621371, 1)
+        dist_for_deduction = matching_km if length_unit == "km" else matching_miles
+        deduction = dist_for_deduction * irs_rate
         overall_trips += matching_trips
         overall_miles += matching_miles
 
@@ -156,18 +159,20 @@ async def get_work_mileage_analytics(
             "target_car_id": route_car_id,
             "trip_count": matching_trips,
             "total_miles": round(matching_miles, 1),
-            "total_km": round(matching_miles / 0.621371, 1),
+            "total_km": matching_km,
             "irs_deduction": round(deduction, 2)
         })
 
-    total_deduction = overall_miles * irs_rate
+    overall_km = round(overall_miles / 0.621371, 1)
+    total_dist_for_deduction = overall_km if length_unit == "km" else overall_miles
+    total_deduction = total_dist_for_deduction * irs_rate
 
     return {
         "has_routes": len(route_results) > 0,
         "total_routes": len(route_results),
         "total_trips": overall_trips,
         "total_miles": round(overall_miles, 1),
-        "total_km": round(overall_miles / 0.621371, 1),
+        "total_km": overall_km,
         "total_irs_deduction": round(total_deduction, 2),
         "irs_rate": irs_rate,
         "target_car_id": commute_target_car_id,

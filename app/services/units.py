@@ -64,6 +64,9 @@ async def get_effective_units(db: Optional[Database], config: AppConfig) -> Dict
     speed = "mph" if length == "mi" else "km/h"
     elevation = "ft" if length == "mi" else "m"
     consumption = "Wh/mi" if length == "mi" else "Wh/km"
+    fuel_volume = "gal" if length == "mi" else "L"
+    fuel_economy = "MPG" if length == "mi" else "L/100km"
+    weight = "lbs" if length == "mi" else "kg"
 
     return {
         "unit_system": unit_system,
@@ -75,6 +78,9 @@ async def get_effective_units(db: Optional[Database], config: AppConfig) -> Dict
         "temp_display": f"°{temp}",
         "elevation": elevation,
         "consumption": consumption,
+        "fuel_volume": fuel_volume,
+        "fuel_economy": fuel_economy,
+        "weight": weight,
         "currency": currency,
         "is_imperial": (length == "mi"),
         "is_metric": (length == "km"),
@@ -112,3 +118,27 @@ def convert_temperature(c_val: float, temp_unit: str = "F") -> float:
     if temp_unit == "F":
         return round(c_val * 9.0 / 5.0 + 32.0, 1)
     return round(c_val, 1)
+
+
+def convert_gas_price_to_liter(price_per_gal: float) -> float:
+    """Converts price per US gallon to price per liter."""
+    if price_per_gal <= 0:
+        return 0.0
+    return round(price_per_gal / 3.785411784, 3)
+
+
+def convert_mpg_to_l_per_100km(mpg: float) -> float:
+    """Converts US MPG fuel economy to L/100km."""
+    if mpg <= 0:
+        return 0.0
+    return round(235.214583 / mpg, 1)
+
+
+def convert_gallons_to_liters(gallons: float) -> float:
+    """Converts US gallons to liters."""
+    return round(gallons * 3.785411784, 1)
+
+
+def convert_lbs_to_kg(lbs: float) -> float:
+    """Converts pounds to kilograms."""
+    return round(lbs * 0.45359237, 1)

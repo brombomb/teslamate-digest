@@ -13,21 +13,38 @@ def calculate_mom_deltas(
     if not previous:
         return {}
 
+    units = current.get("units", {})
+    is_metric = bool(units.get("is_metric") or units.get("length") == "km")
+    dist_unit = units.get("length", "km" if is_metric else "mi")
+    currency = units.get("currency", "$")
+    eff_unit = units.get("consumption", "Wh/km" if is_metric else "Wh/mi")
+
     deltas = {}
 
     # 1. Total Miles / Distance
-    cur_miles = current.get("trips", {}).get("total_miles", 0.0)
-    prev_miles = previous.get("trips", {}).get("total_miles", 0.0)
-    if prev_miles > 0:
-        diff_miles = round(cur_miles - prev_miles, 1)
-        pct_miles = round((diff_miles / prev_miles) * 100.0, 1)
-        deltas["miles"] = {
-            "diff": diff_miles,
-            "pct": pct_miles,
-            "direction": "up" if diff_miles > 0 else ("down" if diff_miles < 0 else "flat"),
-            "label": f"{'+' if diff_miles > 0 else ''}{diff_miles:,.0f} mi ({'+' if pct_miles > 0 else ''}{pct_miles:.1f}%)",
-            "arrow": "▲" if diff_miles > 0 else ("▼" if diff_miles < 0 else "—"),
+    if is_metric:
+        cur_dist = current.get("trips", {}).get("total_km")
+        if cur_dist is None or cur_dist == 0.0:
+            cur_dist = round(current.get("trips", {}).get("total_miles", 0.0) * 1.60934, 1)
+        prev_dist = previous.get("trips", {}).get("total_km")
+        if prev_dist is None or prev_dist == 0.0:
+            prev_dist = round(previous.get("trips", {}).get("total_miles", 0.0) * 1.60934, 1)
+    else:
+        cur_dist = current.get("trips", {}).get("total_miles", 0.0)
+        prev_dist = previous.get("trips", {}).get("total_miles", 0.0)
+
+    if prev_dist > 0:
+        diff_dist = round(cur_dist - prev_dist, 1)
+        pct_dist = round((diff_dist / prev_dist) * 100.0, 1)
+        delta_dist = {
+            "diff": diff_dist,
+            "pct": pct_dist,
+            "direction": "up" if diff_dist > 0 else ("down" if diff_dist < 0 else "flat"),
+            "label": f"{'+' if diff_dist > 0 else ''}{diff_dist:,.0f} {dist_unit} ({'+' if pct_dist > 0 else ''}{pct_dist:.1f}%)",
+            "arrow": "▲" if diff_dist > 0 else ("▼" if diff_dist < 0 else "—"),
         }
+        deltas["miles"] = delta_dist
+        deltas["distance"] = delta_dist
 
     # 2. Charging Spend
     cur_spend = current.get("charging", {}).get("total_spend", 0.0)
@@ -39,7 +56,7 @@ def calculate_mom_deltas(
             "diff": diff_spend,
             "pct": pct_spend,
             "direction": "up" if diff_spend > 0 else ("down" if diff_spend < 0 else "flat"),
-            "label": f"{'+' if diff_spend > 0 else ''}${diff_spend:,.2f} ({'+' if pct_spend > 0 else ''}{pct_spend:.1f}%)",
+            "label": f"{'+' if diff_spend > 0 else ''}{currency}{diff_spend:,.2f} ({'+' if pct_spend > 0 else ''}{pct_spend:.1f}%)",
             "arrow": "▲" if diff_spend > 0 else ("▼" if diff_spend < 0 else "—"),
         }
 
@@ -53,19 +70,28 @@ def calculate_mom_deltas(
             "diff": diff_savings,
             "pct": pct_savings,
             "direction": "up" if diff_savings > 0 else ("down" if diff_savings < 0 else "flat"),
-            "label": f"{'+' if diff_savings > 0 else ''}${diff_savings:,.2f}",
+            "label": f"{'+' if diff_savings > 0 else ''}{currency}{diff_savings:,.2f}",
             "arrow": "▲" if diff_savings > 0 else ("▼" if diff_savings < 0 else "—"),
         }
 
-    # 4. Driving Efficiency (Wh/mi)
-    cur_wh = current.get("efficiency", {}).get("avg_wh_per_mile", 0.0)
-    prev_wh = previous.get("efficiency", {}).get("avg_wh_per_mile", 0.0)
+    # 4. Driving Efficiency (Wh/mi or Wh/km)
+    if is_metric:
+        cur_wh = current.get("efficiency", {}).get("avg_wh_per_km", 0.0)
+        if not cur_wh and current.get("efficiency", {}).get("avg_wh_per_mile"):
+            cur_wh = round(current.get("efficiency", {}).get("avg_wh_per_mile") / 1.60934)
+        prev_wh = previous.get("efficiency", {}).get("avg_wh_per_km", 0.0)
+        if not prev_wh and previous.get("efficiency", {}).get("avg_wh_per_mile"):
+            prev_wh = round(previous.get("efficiency", {}).get("avg_wh_per_mile") / 1.60934)
+    else:
+        cur_wh = current.get("efficiency", {}).get("avg_wh_per_mile", 0.0)
+        prev_wh = previous.get("efficiency", {}).get("avg_wh_per_mile", 0.0)
+
     if prev_wh > 0 and cur_wh > 0:
         diff_wh = round(cur_wh - prev_wh, 1)
         deltas["efficiency"] = {
             "diff": diff_wh,
             "direction": "up" if diff_wh > 0 else ("down" if diff_wh < 0 else "flat"),
-            "label": f"{'+' if diff_wh > 0 else ''}{diff_wh:.0f} Wh/mi",
+            "label": f"{'+' if diff_wh > 0 else ''}{diff_wh:.0f} {eff_unit}",
             "arrow": "▲" if diff_wh > 0 else ("▼" if diff_wh < 0 else "—"),
         }
 
@@ -93,11 +119,19 @@ def generate_digest_insights(
     achievements = telemetry.get("achievements", {})
     battery = telemetry.get("battery", {})
 
+    units = telemetry.get("units", {})
+    is_metric = bool(units.get("is_metric") or units.get("length") == "km")
+    dist_unit = units.get("length", "km" if is_metric else "mi")
+    currency = units.get("currency", "$")
+
     # 1. Check Tire Pressures
     for car in cars_health:
         cname = car.get("car_name", "Vehicle")
         tpms = car.get("tpms", {})
         alerts = car.get("tpms_alerts", [])
+        p_unit = tpms.get("unit") or units.get("pressure", "psi")
+        target_str = "2.9 bar (42.0 PSI)" if p_unit == "bar" else "42.0 PSI (2.9 bar)"
+
         if alerts:
             # High severity TPMS alert
             primary_alert = alerts[0]
@@ -106,7 +140,7 @@ def generate_digest_insights(
                 "severity": "warning",
                 "badge": "TPMS Check",
                 "title": f"{cname}: {primary_alert}",
-                "detail": f"Target cold pressure is 42.0 PSI (2.9 bar). Check and adjust pressures before driving.",
+                "detail": f"Target cold pressure is {target_str}. Check and adjust pressures before driving.",
                 "icon": "⚠️",
                 "color": "#f59e0b",
             })
@@ -124,23 +158,25 @@ def generate_digest_insights(
                 max_psi = max(valid_psi)
                 min_psi = min(valid_psi)
                 if max_psi > 46.5:
+                    disp_val = f"{round(max_psi / 14.5038, 2):.2f} bar" if p_unit == "bar" else f"{max_psi:.1f} PSI"
                     items.append({
                         "type": "tpms",
                         "severity": "warning",
                         "badge": "High Pressure",
-                        "title": f"{cname}: Cold tire pressure elevated at {max_psi:.1f} PSI",
-                        "detail": f"Target is 42.0 PSI (2.9 bar). High pressure causes center tread wear and a stiffer ride.",
+                        "title": f"{cname}: Cold tire pressure elevated at {disp_val}",
+                        "detail": f"Target is {target_str}. High pressure causes center tread wear and a stiffer ride.",
                         "icon": "⚠️",
                         "color": "#f59e0b",
                     })
                     break
                 elif min_psi < 38.0:
+                    disp_val = f"{round(min_psi / 14.5038, 2):.2f} bar" if p_unit == "bar" else f"{min_psi:.1f} PSI"
                     items.append({
                         "type": "tpms",
                         "severity": "warning",
                         "badge": "Low Pressure",
-                        "title": f"{cname}: Low tire pressure at {min_psi:.1f} PSI",
-                        "detail": f"Target is 42.0 PSI cold. Low tire pressure degrades efficiency and increases edge wear.",
+                        "title": f"{cname}: Low tire pressure at {disp_val}",
+                        "detail": f"Target is {target_str}. Low tire pressure degrades efficiency and increases edge wear.",
                         "icon": "⚠️",
                         "color": "#f59e0b",
                     })
@@ -150,12 +186,15 @@ def generate_digest_insights(
     for car in cars_health:
         cname = car.get("car_name", "Vehicle")
         rot = car.get("tire_rotation", {})
+        rot_unit = rot.get("unit") or dist_unit
+        rot_interval = rot.get("interval", 10000 if is_metric else 6250)
+
         if rot.get("is_uncalibrated"):
             items.append({
                 "type": "maintenance",
                 "severity": "info",
                 "badge": "Calibration",
-                "title": f"{cname}: No tire rotation history recorded at {rot.get('current_odometer', 0):,.0f} mi",
+                "title": f"{cname}: No tire rotation history recorded at {rot.get('current_odometer', 0):,.0f} {rot_unit}",
                 "detail": "Set your last rotation odometer in Settings to enable tire wear and rotation alerts.",
                 "icon": "🔧",
                 "color": "#38bdf8",
@@ -168,8 +207,8 @@ def generate_digest_insights(
                 "type": "maintenance",
                 "severity": "warning",
                 "badge": "Rotation Due",
-                "title": f"{cname}: Tire rotation recommended ({rot.get('dist_driven_since', 0):,.0f} / {rot.get('interval', 6250):,.0f} mi)",
-                "detail": "Rotating tires every 6,250 miles ensures even tread wear and maximizes tire lifespan.",
+                "title": f"{cname}: Tire rotation recommended ({rot.get('dist_driven_since', 0):,.0f} / {rot_interval:,.0f} {rot_unit})",
+                "detail": f"Rotating tires every {rot_interval:,.0f} {rot_unit} ensures even tread wear and maximizes tire lifespan.",
                 "icon": "🔧",
                 "color": "#f59e0b",
             })
@@ -188,7 +227,7 @@ def generate_digest_insights(
             "type": "vampire",
             "severity": "info",
             "badge": "Standby Drain",
-            "title": f"Standby loss: {loss_kwh:.1f} kWh over {idle_hrs:,.0f} hrs (~{avg_standby_watts:.0f} W avg, ${loss_cost:.2f})",
+            "title": f"Standby loss: {loss_kwh:.1f} kWh over {idle_hrs:,.0f} hrs (~{avg_standby_watts:.0f} W avg, {currency}{loss_cost:.2f})",
             "detail": f"Standby consumption accounted for {spend_pct:.0f}% of total charging spend. Check Sentry Mode or Cabin Overheat settings if parked safely.",
             "icon": "🔋",
             "color": "#a855f7",
@@ -226,7 +265,7 @@ def generate_digest_insights(
     # --- BALANCING POSITIVE WINS & HIGHLIGHTS ---
     gas_saved = charging.get("gas_savings", {}).get("net_savings", 0.0)
     if gas_saved > 0:
-        wins.append(f"${gas_saved:,.0f} saved vs gas")
+        wins.append(f"{currency}{gas_saved:,.0f} saved vs gas")
 
     off_peak_score = charging.get("off_peak_score_pct", 0.0)
     if off_peak_score >= 85.0:
@@ -245,8 +284,13 @@ def generate_digest_insights(
         wins.append(f"{count} new badge{'s' if count > 1 else ''}")
 
     clean_miles = solar.get("clean_miles_covered", 0.0)
-    if clean_miles and clean_miles > 50:
-        wins.append(f"{clean_miles:,.0f} clean solar mi")
+    clean_km = solar.get("clean_km_covered") or round(clean_miles * 1.60934, 1)
+    if is_metric:
+        if clean_km and clean_km > 80:
+            wins.append(f"{clean_km:,.0f} clean solar km")
+    else:
+        if clean_miles and clean_miles > 50:
+            wins.append(f"{clean_miles:,.0f} clean solar mi")
 
     wins_summary = " · ".join(wins) if wins else ""
 

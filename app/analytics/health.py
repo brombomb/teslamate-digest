@@ -84,14 +84,26 @@ async def get_health_analytics(
             is_low = min_psi < 38.0 and min_psi > 0.0
             has_alert = is_high or is_low or imbalance_front or imbalance_rear
 
-            if is_high:
-                alert_msg = f"High tire pressure ({max_psi:.1f} PSI) — Target: 42 PSI cold"
-            elif is_low:
-                alert_msg = f"Low tire pressure ({min_psi:.1f} PSI) — Target: 42 PSI cold"
-            elif imbalance_front or imbalance_rear:
-                alert_msg = "Axle pressure imbalance (≥2.5 PSI difference)"
+            if pressure_unit == "bar":
+                max_bar = round(fl_bar if max_psi == fl_psi else (fr_bar if max_psi == fr_psi else (rl_bar if max_psi == rl_psi else rr_bar)), 2) or round(max_psi / 14.5038, 2)
+                min_bar = round(fl_bar if min_psi == fl_psi else (fr_bar if min_psi == fr_psi else (rl_bar if min_psi == rl_psi else rr_bar)), 2) or round(min_psi / 14.5038, 2)
+                if is_high:
+                    alert_msg = f"High tire pressure ({max_bar:.2f} bar) — Target: 2.9 bar cold"
+                elif is_low:
+                    alert_msg = f"Low tire pressure ({min_bar:.2f} bar) — Target: 2.9 bar cold"
+                elif imbalance_front or imbalance_rear:
+                    alert_msg = "Axle pressure imbalance (≥0.17 bar difference)"
+                else:
+                    alert_msg = "All tires optimal (Target: 2.9 bar cold)"
             else:
-                alert_msg = "All tires optimal (Target: 42 PSI cold)"
+                if is_high:
+                    alert_msg = f"High tire pressure ({max_psi:.1f} PSI) — Target: 42 PSI cold"
+                elif is_low:
+                    alert_msg = f"Low tire pressure ({min_psi:.1f} PSI) — Target: 42 PSI cold"
+                elif imbalance_front or imbalance_rear:
+                    alert_msg = "Axle pressure imbalance (≥2.5 PSI difference)"
+                else:
+                    alert_msg = "All tires optimal (Target: 42 PSI cold)"
 
             front_left_val = round(fl_bar, 2) if pressure_unit == "bar" else fl_psi
             front_right_val = round(fr_bar, 2) if pressure_unit == "bar" else fr_psi
